@@ -1,0 +1,117 @@
+/* Draws a filled-in patch sheet as a PNG, by painting the panel's SVG onto a canvas. */
+const Picture = (() => {
+  const MARGIN = 40, SCALE = 2;
+  const FONT = '"Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
+  const INK = '#1c1740', FIELD = '#f7c52b';
+
+  function outline(e) {
+    const n = k => +e.getAttribute(k) || 0, p = new Path2D();
+    if (e.tagName === 'path') return new Path2D(e.getAttribute('d'));
+    if (e.tagName === 'circle') p.arc(n('cx'), n('cy'), n('r'), 0, 7);
+    if (e.tagName === 'line') { p.moveTo(n('x1'), n('y1')); p.lineTo(n('x2'), n('y2')); }
+    if (e.tagName === 'rect') p.roundRect ? p.roundRect(n('x'), n('y'), n('width'), n('height'), n('rx')) : p.rect(n('x'), n('y'), n('width'), n('height'));
+    return p;
+  }
+  function paint(ctx, e) {
+    if (e.classList.contains('hit') || e.classList.contains('ring')) return;
+    ctx.save();
+    const m = e.tagName === 'svg' ? null : e.transform.baseVal.consolidate()?.matrix;
+    if (m) ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+    if (e.children.length || e.tagName === 'svg') for (const k of e.children) paint(ctx, k);
+    else if (e.tagName !== 'g') {
+      const s = getComputedStyle(e);
+      ctx.fillStyle = s.fill;
+      if (e.tagName === 'text') {
+        ctx.font = `${s.fontWeight} ${s.fontSize} ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(e.textContent, +e.getAttribute('x'), +e.getAttribute('y'));
+      } else {
+        const p = outline(e);
+        if (s.fill !== 'none' && e.tagName !== 'line') ctx.fill(p);
+        if (s.stroke !== 'none') {
+          ctx.strokeStyle = s.stroke; ctx.lineWidth = parseFloat(s.strokeWidth);
+          ctx.lineCap = s.strokeLinecap; ctx.lineJoin = s.strokeLinejoin;
+          ctx.stroke(p);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function wrap(ctx, text, width) {
+    const lines = [];
+    for (const para of text.split('\n')) {
+      let line = '';
+      for (let word of para.split(' ')) {
+        const joined = line ? line + ' ' + word : word;
+        if (ctx.measureText(joined).width <= width) { line = joined; continue; }
+        if (line) lines.push(line);
+        // Break a single word that is wider than the sheet.
+        while (ctx.measureText(word).width > width) {
+          let n = word.length;
+          while (n > 1 && ctx.measureText(word.slice(0, n)).width > width) n--;
+          lines.push(word.slice(0, n));
+          word = word.slice(n);
+        }
+        line = word;
+      }
+      lines.push(line);
+    }
+    return lines;
+  }
+
+  async function make(patch, facts, cables) {
+    await Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 16px ${FONT}`))).catch(() => {});
+    const panelWidth = SECTIONS.reduce((n, s) => n + s.width, 0), width = panelWidth + 2 * MARGIN;
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+
+    ctx.font = `500 20px ${FONT}`;
+    const notes = patch.notes ? wrap(ctx, patch.notes, panelWidth) : [];
+    const cableLines = cables.length ? wrap(ctx, 'Patch cables: ' + cables.join(', '), panelWidth) : [];
+    const head = 100, factsHeight = facts ? 40 : 0;
+    const panelTop = head + 24 + factsHeight + notes.length * 27 + (notes.length ? 14 : 0);
+    const boxHeight = 40 + Panel.HEIGHT;
+    const height = panelTop + boxHeight + (cableLines.length ? 24 + cableLines.length * 27 : 0) + MARGIN;
+    canvas.width = width * SCALE;
+    canvas.height = height * SCALE;
+    ctx.scale(SCALE, SCALE);
+
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = FIELD; ctx.fillRect(0, 0, width, head);
+    ctx.fillStyle = INK;
+    ctx.font = `700 44px ${FONT}`;
+    ctx.fillText(patch.title, MARGIN, 65, panelWidth);
+    ctx.font = `600 22px ${FONT}`;
+    if (facts) ctx.fillText(facts, MARGIN, head + 42, panelWidth);
+    ctx.font = `500 20px ${FONT}`;
+    notes.forEach((t, i) => ctx.fillText(t, MARGIN, head + 24 + factsHeight + 20 + i * 27));
+
+    // The sections are drawn in light colours whatever the device's theme. They need to be in the page to pick up its styles.
+    const stage = document.createElement('div');
+    stage.style.cssText = 'display:none;color-scheme:light';
+    document.body.append(stage);
+    try {
+      let x = MARGIN;
+      SECTIONS.forEach((s, i) => {
+        const { svg, views } = Panel.section(s, { readouts: true });
+        stage.append(svg);
+        views.forEach(v => Panel.show(v, patch.values[v.c.id]));
+        if (i) { ctx.fillStyle = INK; ctx.fillRect(x - 1, panelTop, 2, boxHeight); }
+        ctx.fillStyle = INK; ctx.font = `700 22px ${FONT}`; ctx.textAlign = 'center';
+        ctx.fillText(s.title, x + s.width / 2, panelTop + 28);
+        ctx.save();
+        ctx.translate(x, panelTop + 40 - Panel.TOP);
+        paint(ctx, svg);
+        ctx.restore();
+        x += s.width;
+      });
+    } finally { stage.remove(); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.strokeRect(MARGIN, panelTop, panelWidth, boxHeight);
+
+    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `500 20px ${FONT}`;
+    cableLines.forEach((t, i) => ctx.fillText(t, MARGIN, panelTop + boxHeight + 34 + i * 27));
+    return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('The picture could not be made.')), 'image/png'));
+  }
+  return { make };
+})();

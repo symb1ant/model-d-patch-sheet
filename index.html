@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model D patch sheet</title>
+<meta name="claude:search" content="An interactive patch sheet and patch library for a Model D style analog synthesizer. Turn the knobs, flip the switches and list the patch cables on screen to match the hardware, then save, search, export and share patches or make a picture of the sheet. A recreate view ticks off each setting as the synth is set. Tablets show the whole front panel; phones show one section at a time.">
+<meta name="theme-color" content="#f7c52b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1338" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title"></h1>
+    <p id="note" class="status" role="status"></p>
+  </div>
+  <div class="buttons editing">
+    <button id="undo" type="button">Undo</button>
+    <button id="new" type="button">New</button>
+    <button id="save" type="button">Save</button>
+    <button id="recreate" type="button">Recreate</button>
+    <button id="show-library" type="button">Patches</button>
+  </div>
+  <div class="buttons recreating">
+    <button id="restart" type="button">Untick all</button>
+    <button id="leave" type="button">Back to editing</button>
+  </div>
+</header>
+<nav id="tabs" aria-label="Panel sections"></nav>
+<main id="panel">
+  <section id="cables" class="sec" aria-labelledby="cables-h">
+    <h2 id="cables-h">Patch cables</h2>
+    <p id="cable-help" aria-live="polite"></p>
+    <ul id="cable-list"></ul>
+    <div class="jacks">
+      <div><h3>From</h3><div id="outs"></div></div>
+      <div><h3>To</h3><div id="ins"></div></div>
+    </div>
+  </section>
+</main>
+<footer id="bar">
+  <div><span id="bar-name"></span><output id="bar-value"></output></div>
+  <button id="less" class="editing" type="button" aria-label="Turn down slightly">−</button>
+  <button id="more" class="editing" type="button" aria-label="Turn up slightly">+</button>
+  <button id="next" class="recreating main" type="button">Done, next</button>
+</footer>
+
+<dialog id="library" aria-labelledby="library-h">
+  <div class="dialog-head">
+    <h2 id="library-h">Patches</h2>
+    <button id="close-library" type="button">Close</button>
+  </div>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search title, notes, author or number" aria-label="Search patches">
+    <button id="import" type="button">Import</button>
+    <button id="export-all" type="button">Back up all</button>
+    <input id="import-file" type="file" accept=".json,.txt,application/json,text/plain" multiple hidden>
+  </div>
+  <p id="library-note" class="status" role="status"></p>
+  <ul id="patches"></ul>
+</dialog>
+
+<dialog id="details" aria-labelledby="details-h">
+  <form id="details-form" method="dialog">
+    <h2 id="details-h">Patch details</h2>
+    <label class="wide">Title <input id="d-title" required maxlength="80" autocomplete="off"></label>
+    <label>Patch number <input id="d-number" maxlength="20" autocomplete="off"></label>
+    <label>Date <input id="d-date" type="date"></label>
+    <label class="wide">Author <input id="d-author" maxlength="80" autocomplete="off" aria-describedby="author-hint">
+      <small id="author-hint">Optional. Anyone you share the patch with will see it.</small></label>
+    <label class="wide">Notes <textarea id="d-notes" rows="4" maxlength="2000"></textarea></label>
+    <p id="details-note" class="status wide" role="status"></p>
+    <div class="buttons wide">
+      <button id="cancel-details" type="button">Cancel</button>
+      <button type="submit" class="main">Save patch</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="controls.js"></script>
+<script src="panel.js"></script>
+<script src="library.js"></script>
+<script src="picture.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

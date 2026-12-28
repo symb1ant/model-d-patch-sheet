@@ -1,0 +1,167 @@
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2") }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2") }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-700.woff2) format("woff2") }
+:root {
+  color-scheme: light dark;
+  --field: light-dark(#f7c52b, #1a1338);
+  --field-ink: light-dark(#1c1740, #f3efff);
+  --panel: light-dark(#ffffff, #271d4f);
+  --ink: light-dark(#1c1740, #f3efff);
+  --quiet: light-dark(#5d597a, #b9b0dc);
+  --line: light-dark(#1c1740, #584b91);
+  --knob: light-dark(#1c1740, #f3efff);
+  --slot: light-dark(#e6e4f0, #40347a);
+  --pointer: light-dark(#ffffff, #271d4f);
+  --set: light-dark(#d3155a, #ffcb3d);
+  --set-ink: light-dark(#ffffff, #1a1338);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--field); color: var(--field-ink); overflow-x: clip;
+  font: 500 16px/1.4 "Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif }
+h1, h2, h3, p, ul { margin: 0; padding: 0 }
+button { font: inherit; font-weight: 600; color: inherit; background: none; border: 2px solid currentColor; border-radius: 6px;
+  min-height: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation }
+button:disabled { opacity: .4; cursor: default }
+:focus-visible { outline: 3px solid var(--set); outline-offset: 2px }
+
+header { display: flex; align-items: center; gap: 16px; padding: 10px 16px }
+header > :first-child { flex: 1 }
+h1 { font-size: 26px; line-height: 1.1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.buttons { display: flex; gap: 8px }
+.main { background: var(--set); border-color: var(--set); color: var(--set-ink) }
+
+dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 16px; background: var(--panel); color: var(--ink);
+  border: 2px solid var(--line); border-radius: 10px; overflow-y: auto }
+dialog::backdrop { background: rgb(20 14 48 / .6) }
+dialog h2 { text-align: left; font-size: 26px; margin: 0 }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px }
+input, textarea { font: inherit; width: 100%; min-height: 44px; padding: 8px 10px; background: transparent; color: inherit; border: 2px solid var(--quiet); border-radius: 6px }
+textarea { resize: vertical }
+::placeholder { color: var(--quiet); opacity: 1 }
+.tools { display: flex; flex-wrap: wrap; gap: 8px }
+#search { flex: 1 1 260px }
+dialog .status { min-height: 24px; margin: 8px 0; overflow-wrap: anywhere }
+.status button { margin-left: 10px }
+#patches { list-style: none; border-top: 2px solid var(--slot) }
+#patches li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 2px solid var(--slot) }
+#patches .empty { padding: 20px 0 }
+.open-patch { flex: 1; border: 0; padding: 4px 0; text-align: left; overflow-wrap: anywhere }
+.open-patch strong { display: block; font-size: 19px; line-height: 1.2; font-weight: 700 }
+.open-patch span { color: var(--quiet); font-weight: 500 }
+.acts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px }
+.acts p { flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere }
+#details-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+#details-form .wide, #details-h { grid-column: 1 / -1 }
+label { font-weight: 600 }
+label small { display: block; font-size: 14px; font-weight: 500; color: var(--quiet) }
+#details-form .status { margin: 0 }
+#details-form .buttons { justify-content: flex-end }
+
+#tabs { display: none }
+#panel { display: grid; margin: 0 16px; background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-radius: 10px;
+  grid-template-columns: 270fr 400fr 350fr 410fr 190fr }
+.sec { padding: 8px 0 4px }
+.sec + .sec { border-left: 2px solid var(--line) }
+h2 { margin-bottom: 8px; font-size: 20px; line-height: 1.2; font-weight: 700; text-align: center }
+html { -webkit-tap-highlight-color: transparent }
+svg { display: block; margin: auto; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+
+svg text { fill: var(--ink); font-size: 16.5px; font-weight: 600; text-anchor: middle }
+svg .num { font-size: 13.5px; font-weight: 500; fill: var(--quiet) }
+svg .opt { font-size: 14px; font-weight: 500; fill: var(--quiet) }
+svg .readout { font-size: 15px; font-weight: 700; fill: var(--quiet) }
+body:not(.recreate) #panel .readout, body:not(.recreate) .recreating, .recreate .editing, .recreate .jacks { display: none }
+svg .moved .readout { fill: var(--set) }
+svg .group { font-size: 18px; font-weight: 700 }
+.tick { stroke: var(--quiet); stroke-width: 1.5 }
+.wave { fill: none; stroke: var(--quiet); stroke-width: 1.8; stroke-linejoin: round }
+.ctl { cursor: grab; outline: none; touch-action: none }
+.ctl.flip { cursor: pointer; touch-action: manipulation }
+.hit { fill: transparent }
+.body { fill: var(--knob) }
+.hand { stroke: var(--pointer); stroke-width: 4.5; stroke-linecap: round }
+.arc { fill: none; stroke: var(--set); stroke-width: 5 }
+.slot { fill: var(--slot); stroke: var(--ink); stroke-width: 1.5 }
+.thumb { fill: var(--knob) }
+.moved .body, .moved .thumb { fill: var(--set) }
+.moved .hand { stroke: var(--set-ink) }
+.ctl .now { fill: var(--ink); font-weight: 700 }
+.ctl .wave.now { fill: none; stroke: var(--ink); stroke-width: 2.6 }
+.ring { fill: none; stroke: none }
+.check { display: none; fill: none; stroke: var(--panel); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round }
+
+/* Recreate view: tap to tick. Ticked controls fade back so the ones left stand out. */
+.recreate .ctl { cursor: pointer; touch-action: manipulation }
+.recreate .done { opacity: .35 }
+.recreate .done .check { display: block }
+.recreate .done .hand, .recreate .done .thumb { visibility: hidden }
+.recreate .done.flip .check { stroke: var(--ink) }
+.recreate .picked .ring { stroke: var(--set); stroke-width: 3; stroke-dasharray: none }
+#tabs .finished { opacity: .6 }
+.cable-tick::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 10px; vertical-align: -3px; border: 2px solid currentColor; border-radius: 4px }
+.cable-tick[aria-checked=true] { opacity: .6 }
+.cable-tick[aria-checked=true]::before { background: var(--set) }
+.picked .name { fill: var(--set); font-weight: 700 }
+.ctl.flip.picked .ring { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 3 4 }
+.ctl:focus-visible .ring { stroke: var(--set); stroke-width: 3; stroke-dasharray: none }
+
+#cables { grid-column: 1 / -1; order: 9; border-left: 0; border-top: 2px solid var(--line); padding: 14px 16px 18px }
+#cables h2 { text-align: left }
+#cable-help { color: var(--quiet) }
+.jacks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px }
+h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px }
+#outs, #ins { display: flex; flex-wrap: wrap; gap: 8px }
+[hidden] { display: none !important }
+.jacks button { display: flex; align-items: center; gap: 8px; border-width: 1.5px; text-align: left; line-height: 1.1; padding: 4px 10px }
+.jacks button::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 4px solid currentColor }
+.jacks button.used::before { background: var(--set); border-color: var(--set) }
+.jacks button[aria-pressed=true] { background: var(--set); border-color: var(--set); color: var(--set-ink) }
+#cable-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px }
+#cable-list:not(:empty) { margin-top: 10px }
+#cable-list li { display: flex; align-items: center; gap: 10px; border-left: 6px solid var(--set); padding-left: 10px }
+#cable-list button { border-width: 1.5px }
+
+#bar { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--field); z-index: 1 }
+#bar div { flex: 1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; line-height: 1.1 }
+#bar-name { font-size: 18px; font-weight: 600 }
+#bar-value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums }
+#bar .editing { width: 56px; font-size: 26px; line-height: 1; padding: 0 }
+#next { min-width: 120px }
+
+/* Upright tablet: two rows, with the cables filling the space beside the oscillators. */
+@media (max-width: 1099px) {
+  #panel { grid-template-columns: 270fr 80fr 320fr 90fr 190fr }
+  #oscillators { grid-column: 2 / 4 }
+  #cables { grid-column: 4 / 6; order: 0; border-top: 0; border-left: 2px solid var(--line); padding: 8px 12px }
+  #mixer { grid-column: 1 / 3; order: 1; border-left: 0 }
+  #modifiers { grid-column: 3 / 5; order: 1 }
+  #output { order: 1 }
+  #mixer, #modifiers, #output { border-top: 2px solid var(--line) }
+  .jacks { gap: 8px }
+  .jacks button { width: 100%; padding: 4px 5px; gap: 5px; font-size: 15px }
+  .jacks button::before { width: 13px; height: 13px; border-width: 3px }
+}
+/* Phone: one section at a time. */
+@media (max-width: 743px) {
+  header { display: block; padding: 8px 12px }
+  h1 { font-size: 22px }
+  header .buttons { margin-top: 8px; gap: 6px }
+  header button { flex: 1 1 auto; padding: 0 6px }
+  #tabs { display: flex; overflow-x: auto; padding: 0 12px; gap: 4px; scrollbar-width: none }
+  #tabs button { flex: none; border: 0; border-radius: 8px 8px 0 0; padding: 0 12px }
+  #tabs button[aria-current=true] { background: var(--panel); color: var(--ink) }
+  #panel { display: block; margin: 0; border: 0; border-radius: 0 }
+  #panel .sec { display: none; border: 0; padding: 10px 0 6px }
+  #panel .sec.open { display: block }
+  #panel .sec:not(#cables) h2 { display: none }
+  #panel .sec svg { margin: auto }
+  #panel #cables { padding: 14px 16px 24px }
+  .jacks button { padding: 4px 10px; font-size: 16px }
+  #bar { padding: 8px 12px }
+  #bar div { display: block }
+  #bar-name, #bar-value { display: block }
+  #bar-value { font-size: 26px }
+}
+@media (max-height: 480px) { #bar { padding-block: 3px } #bar-value { font-size: 22px } }

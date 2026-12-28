@@ -1,8 +1,8 @@
 /* Draws a filled-in patch sheet as a PNG, by painting the panel's SVG onto a canvas. */
 const Picture = (() => {
   const MARGIN = 40, SCALE = 2;
-  const FONT = '"Barlow Semi Condensed", "Arial Narrow", "Roboto Condensed", sans-serif';
-  const INK = '#1c1740', FIELD = '#f7c52b';
+  const FONT = 'Inter, system-ui, sans-serif', TITLE_FONT = '"Space Grotesk", sans-serif';
+  const INK = '#0e0f11', FIELD = '#ff7a1a';
 
   function outline(e) {
     const n = k => +e.getAttribute(k) || 0, p = new Path2D();
@@ -22,7 +22,8 @@ const Picture = (() => {
       const s = getComputedStyle(e);
       ctx.fillStyle = s.fill;
       if (e.tagName === 'text') {
-        ctx.font = `${s.fontWeight} ${s.fontSize} ${FONT}`;
+        ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing;
         ctx.textAlign = 'center';
         ctx.fillText(e.textContent, +e.getAttribute('x'), +e.getAttribute('y'));
       } else {
@@ -61,11 +62,11 @@ const Picture = (() => {
   }
 
   async function make(patch, facts, cables) {
-    await Promise.all([500, 600, 700].map(w => document.fonts.load(`${w} 16px ${FONT}`))).catch(() => {});
+    await Promise.all([FONT, TITLE_FONT].map(f => document.fonts.load(`600 16px ${f}`))).catch(() => {});
     const panelWidth = SECTIONS.reduce((n, s) => n + s.width, 0), width = panelWidth + 2 * MARGIN;
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
 
-    ctx.font = `500 20px ${FONT}`;
+    ctx.font = `400 18px ${FONT}`;
     const notes = patch.notes ? wrap(ctx, patch.notes, panelWidth) : [];
     const cableLines = cables.length ? wrap(ctx, 'Patch cables: ' + cables.join(', '), panelWidth) : [];
     const head = 100, factsHeight = facts ? 40 : 0;
@@ -79,11 +80,11 @@ const Picture = (() => {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = FIELD; ctx.fillRect(0, 0, width, head);
     ctx.fillStyle = INK;
-    ctx.font = `700 44px ${FONT}`;
+    ctx.font = `700 42px ${TITLE_FONT}`;
     ctx.fillText(patch.title, MARGIN, 65, panelWidth);
-    ctx.font = `600 22px ${FONT}`;
+    ctx.font = `600 20px ${FONT}`;
     if (facts) ctx.fillText(facts, MARGIN, head + 42, panelWidth);
-    ctx.font = `500 20px ${FONT}`;
+    ctx.font = `400 18px ${FONT}`;
     notes.forEach((t, i) => ctx.fillText(t, MARGIN, head + 24 + factsHeight + 20 + i * 27));
 
     // The sections are drawn in light colours whatever the device's theme. They need to be in the page to pick up its styles.
@@ -97,7 +98,7 @@ const Picture = (() => {
         stage.append(svg);
         views.forEach(v => Panel.show(v, patch.values[v.c.id]));
         if (i) { ctx.fillStyle = INK; ctx.fillRect(x - 1, panelTop, 2, boxHeight); }
-        ctx.fillStyle = INK; ctx.font = `700 22px ${FONT}`; ctx.textAlign = 'center';
+        ctx.fillStyle = INK; ctx.font = `700 21px ${TITLE_FONT}`; ctx.textAlign = 'center';
         ctx.fillText(s.title, x + s.width / 2, panelTop + 28);
         ctx.save();
         ctx.translate(x, panelTop + 40 - Panel.TOP);
@@ -109,7 +110,7 @@ const Picture = (() => {
     ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.strokeRect(MARGIN, panelTop, panelWidth, boxHeight);
 
-    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `500 20px ${FONT}`;
+    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `400 18px ${FONT}`;
     cableLines.forEach((t, i) => ctx.fillText(t, MARGIN, panelTop + boxHeight + 34 + i * 27));
     return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('The picture could not be made.')), 'image/png'));
   }

@@ -46,6 +46,6 @@ Offline use needs the app to be served over HTTPS or from `localhost`.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The Barlow Semi Condensed font is under the [SIL Open Font License](fonts/OFL.txt).
+The code is under the [MIT licence](LICENSE). The fonts are under the SIL Open Font License: [Inter](fonts/OFL-Inter.txt), [Space Grotesk](fonts/OFL-SpaceGrotesk.txt) and [JetBrains Mono](fonts/OFL-JetBrainsMono.txt). The colours, fonts and name in the top bar are those of [symbiant.studio](https://symbiant.studio). If you fork this, please swap in your own name.
 
 This is an independent project. It is not affiliated with or endorsed by any synthesizer manufacturer.

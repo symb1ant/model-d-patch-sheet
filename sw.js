@@ -2,7 +2,7 @@
    When online, the newest files are used and the copy is refreshed. */
 const CACHE = 'model-d-patch-sheet';
 const FILES = ['./', 'index.html', 'style.css', 'controls.js', 'panel.js', 'library.js', 'picture.js', 'app.js', 'manifest.webmanifest',
-  'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-512.png'];
+  'fonts/inter.woff2', 'fonts/space-grotesk.woff2', 'fonts/jetbrains-mono.woff2', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

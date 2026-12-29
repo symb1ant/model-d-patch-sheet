@@ -20,7 +20,7 @@
 
   let state = load();
   let current = 'cutoff';
-  let fromJack = null;
+  let pending = null;  // the jack tapped first while adding a cable: { side, id }
   let message = null;
   let job = null;  // the recreate checklist while that view is open: { settings, done }
   const past = [];
@@ -40,7 +40,7 @@
   // Swap the whole panel for another patch. Undo brings the old one back.
   function replacePanel(raw, text) {
     change(() => { state = panelFrom(raw); });
-    fromJack = null;
+    pending = null;
     drawAll();
     say(text);
   }
@@ -82,7 +82,7 @@
   function drawAll() {
     document.body.classList.toggle('recreate', !!job);
     Object.keys(views).forEach(draw);
-    drawHeader(); drawCables(); drawTabs();
+    drawHeader(); drawCables();
   }
 
   // Short feedback, shown in the patch list when that is open and under the title otherwise.
@@ -180,45 +180,100 @@
     b.addEventListener('click', onClick);
     return b;
   }
+  const colourOf = c => CABLE_COLOURS.find(x => x[0] === c[2]);
+
+  // A numbered plug in the cable's colour. The same number is at both ends and in the list.
+  function plug(i) {
+    const e = document.createElement('span');
+    e.className = 'plug';
+    e.textContent = i + 1;
+    e.dataset.cable = i;
+    e.style.background = colourOf(state.cables[i])[2];
+    return e;
+  }
+
   function drawCables() {
     const { cables } = state;
-    if (job) { drawJobCables(); return; }
-    const fill = (box, list, side) => {
-      box.replaceChildren(...list.map(([id, name]) => {
-        const b = button(name, () => side === 0 ? pickFrom(id) : connect(id));
+    [['outs', OUTPUTS], ['ins', INPUTS]].forEach(([box, list], side) => {
+      $(box).replaceChildren(...list.map(([id, name]) => {
+        const b = button('', () => tapJack(side, id)), label = document.createElement('span'), socket = document.createElement('span');
+        const here = cables.flatMap((c, i) => c[side] === id ? [i] : []);
         b.dataset.jack = id;
-        b.classList.toggle('used', cables.some(c => c[side] === id));
-        if (side === 0) b.setAttribute('aria-pressed', id === fromJack);
-        else b.disabled = !fromJack;
+        label.textContent = name;
+        socket.className = 'socket';
+        socket.append(...here.map(plug));
+        b.append(label, socket);
+        b.setAttribute('aria-label', `${side ? 'To' : 'From'} ${name}${here.length ? `, cable ${here.map(i => i + 1).join(' and ')}` : ', empty'}`);
+        b.setAttribute('aria-pressed', pending?.side === side && pending.id === id);
+        b.classList.toggle('target', !!pending && pending.side !== side);
+        b.disabled = !!job;
         return b;
       }));
-    };
-    fill($('outs'), OUTPUTS, 0);
-    fill($('ins'), INPUTS, 1);
-    $('cable-help').textContent = fromJack ? `Now tap where ${nameIn(OUTPUTS, fromJack)} goes.`
-      : cables.length ? 'Tap a From jack to add another cable.' : 'No cables. Tap a From jack, then a To jack.';
+    });
+    drawWires();
+    drawTabs();
+    if (job) { drawJobCables(); return; }
+
+    $('cable-help').textContent = pending ? (pending.side ? `Now tap where the cable into ${nameIn(INPUTS, pending.id)} comes from.` : `Now tap where ${nameIn(OUTPUTS, pending.id)} goes.`)
+      : cables.length ? 'Tap a jack on each side to add another cable.' : 'No cables. Tap a jack on each side to connect them.';
     $('cable-list').replaceChildren(...cables.map((c, i) => {
       const li = document.createElement('li'), t = document.createElement('span');
+      t.className = 'cable-name';
       t.textContent = cableText(c);
-      li.append(t, button('Remove', () => { change(() => state.cables.splice(i, 1)); drawCables(); }, `Remove ${cableText(c)}`));
+      li.append(plug(i), t,
+        button('Colour', () => {
+          const n = CABLE_COLOURS.indexOf(colourOf(c));
+          change(() => { state.cables[i][2] = CABLE_COLOURS[(n + 1) % CABLE_COLOURS.length][0]; });
+          drawCables();
+          $('cable-list').children[i].querySelector('button').focus();
+        }, `Change colour of ${cableText(c)}, now ${colourOf(c)[1]}`),
+        button('Remove', () => { change(() => state.cables.splice(i, 1)); drawCables(); }, `Remove ${cableText(c)}`));
       return li;
     }));
   }
-  function pickFrom(id) {
-    fromJack = fromJack === id ? null : id;
-    drawCables();
-    document.querySelector(`#outs [data-jack=${id}]`).focus();
+
+  // Hang a coloured cable between each pair of plugs.
+  function drawWires() {
+    const svg = $('wires'), box = svg.getBoundingClientRect();
+    svg.replaceChildren();
+    if (!box.width) return;
+    const end = (side, i) => {
+      const r = $(side).querySelector(`[data-cable="${i}"]`).getBoundingClientRect();
+      return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+    };
+    state.cables.forEach((c, i) => {
+      const [x1, y1] = end('outs', i), [x2, y2] = end('ins', i), reach = (x2 - x1) * .45, sag = 14;
+      const d = `M${x1} ${y1}C${x1 + reach} ${y1 + sag} ${x2 - reach} ${y2 + sag} ${x2} ${y2}`;
+      // The dark edge keeps cables apart where they cross.
+      for (const [name, stroke] of [['edge', ''], ['wire', colourOf(c)[2]]]) {
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('class', name);
+        if (stroke) p.style.stroke = stroke;
+        if (job) p.classList.toggle('faded', job.done.has(`cable:${i}`));
+        svg.append(p);
+      }
+    });
   }
-  function connect(to) {
-    const from = fromJack;
-    fromJack = null;
+
+  // Either end can be tapped first.
+  function tapJack(side, id) {
+    if (pending && pending.side !== side) connect(...(side ? [pending.id, id] : [id, pending.id]));
+    else {
+      pending = pending?.id === id ? null : { side, id };
+      drawCables();
+    }
+    $(side ? 'ins' : 'outs').querySelector(`[data-jack=${id}]`).focus();
+  }
+  function connect(from, to) {
+    pending = null;
     change(() => {
+      if (state.cables.some(c => c[0] === from && c[1] === to)) return;
       // A socket on the synth holds one plug, so a new cable replaces the old one. "Other gear" can take many.
-      state.cables = state.cables.filter(c => !(c[0] === from && c[1] === to) && (to === 'otherIn' || c[1] !== to));
-      state.cables.push([from, to]);
+      state.cables = state.cables.filter(c => to === 'otherIn' || c[1] !== to);
+      state.cables.push([from, to, Library.freeColour(state.cables)]);
     });
     drawCables();
-    document.querySelector(`#outs [data-jack=${from}]`).focus();
   }
 
   /* ---------- Recreating a patch on the synth ---------- */
@@ -241,7 +296,7 @@
       if (saved?.settings === settingsText() && Array.isArray(saved.done)) done = saved.done.filter(id => items().includes(id));
     } catch { /* start with nothing ticked */ }
     if (done.length === items().length) done = [];
-    fromJack = null;
+    pending = null;
     message = null;
     job = { settings: settingsText(), done: new Set(done) };
     storeJob();
@@ -284,17 +339,18 @@
     $('next').disabled = finished;
     $('next').textContent = job.done.has(current) ? 'Next' : 'Done, next';
     if (finished) { $('bar-name').textContent = 'Everything is set'; $('bar-value').textContent = 'Ready to play'; return; }
-    $('bar-name').textContent = isCable(current) ? 'Patch cable' : controls[current].name;
+    $('bar-name').textContent = isCable(current) ? `Cable ${+current.slice(6) + 1}, ${colourOf(state.cables[+current.slice(6)])[1]}` : controls[current].name;
     $('bar-value').textContent = isCable(current) ? cableText(state.cables[+current.slice(6)]) : read(controls[current], state.values[current]);
   }
   function drawJobCables() {
     $('cable-help').textContent = state.cables.length ? 'Tap each cable when it’s plugged in.' : 'This patch has no cables.';
     $('cable-list').replaceChildren(...state.cables.map((c, i) => {
-      const li = document.createElement('li'), b = button(cableText(c), () => {
+      const li = document.createElement('li'), b = button('', () => {
         tick(`cable:${i}`);
         $('cable-list').children[i].firstChild.focus();
       });
       b.className = 'cable-tick';
+      b.append(plug(i), cableText(c));
       b.setAttribute('role', 'checkbox');
       b.setAttribute('aria-checked', job.done.has(`cable:${i}`));
       li.append(b);
@@ -305,7 +361,8 @@
   function drawTabs() {
     document.querySelectorAll('#tabs button').forEach(b => {
       const left = job ? items().filter(id => tabOf(id) === b.dataset.for && !job.done.has(id)).length : 0;
-      b.textContent = left ? `${b.dataset.name} ${left}` : b.dataset.name;
+      const n = job ? left : b.dataset.for === 'cables' ? state.cables.length : 0;
+      b.textContent = n ? `${b.dataset.name} ${n}` : b.dataset.name;
       b.classList.toggle('finished', !!job && !left);
     });
   }
@@ -394,7 +451,7 @@
     const list = Library.all();
     offer(() => json(list), `model-d-patches-${today()}.json`, `Backed up ${count(list.length)}.`);
   };
-  const savePicture = p => offer(() => Picture.make(p, facts(p), p.cables.map(cableText)), fileName(p.title) + '.png', `Made a picture of “${p.title}”.`);
+  const savePicture = p => offer(() => Picture.make(p, facts(p), p.cables.map(c => ({ from: nameIn(OUTPUTS, c[0]), to: nameIn(INPUTS, c[1]), colour: colourOf(c)[3] }))), fileName(p.title) + '.png', `Made a picture of “${p.title}”.`);
 
   async function importFiles(files) {
     let added = 0, skipped = 0;
@@ -509,7 +566,7 @@
 
   $('less').addEventListener('click', () => nudge(controls[current], -1));
   $('more').addEventListener('click', () => nudge(controls[current], 1));
-  $('undo').addEventListener('click', () => { state = JSON.parse(past.pop()); fromJack = null; message = null; store(); drawAll(); });
+  $('undo').addEventListener('click', () => { state = JSON.parse(past.pop()); pending = null; message = null; store(); drawAll(); });
   $('new').addEventListener('click', () => replacePanel({}, 'New patch. Undo brings the last one back.'));
   $('save').addEventListener('click', save);
   $('recreate').addEventListener('click', startJob);
@@ -527,6 +584,8 @@
   // Another tab saved or deleted something.
   addEventListener('storage', () => { drawHeader(); if ($('library').open) drawLibrary(); });
 
+  new ResizeObserver(drawWires).observe($('bay'));
+  document.fonts.ready.then(drawWires);
   openTab('controllers');
   drawAll();
 

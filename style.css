@@ -83,7 +83,7 @@ svg text { fill: var(--ink); font-family: Inter, system-ui, sans-serif; font-siz
 svg .num { font-size: 12px; font-weight: 500; fill: var(--quiet) }
 svg .opt { font-size: 12px; font-weight: 500; fill: var(--quiet) }
 svg .readout { font-size: 13px; font-weight: 700; fill: var(--quiet) }
-body:not(.recreate) #panel .readout, body:not(.recreate) .recreating, .recreate .editing, .recreate .jacks { display: none }
+body:not(.recreate) #panel .readout, body:not(.recreate) .recreating, .recreate .editing { display: none }
 svg .moved .readout { fill: var(--set) }
 svg .group { font-family: "Space Grotesk", sans-serif; font-size: 15.5px; font-weight: 700 }
 .tick { stroke: var(--quiet); stroke-width: 1.5 }
@@ -111,9 +111,10 @@ svg .group { font-family: "Space Grotesk", sans-serif; font-size: 15.5px; font-w
 .recreate .done.flip .check { stroke: var(--ink) }
 .recreate .picked .ring { stroke: var(--set); stroke-width: 3; stroke-dasharray: none }
 #tabs .finished { opacity: .6 }
-.cable-tick::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 10px; vertical-align: -3px; border: 2px solid currentColor; border-radius: 4px }
+.cable-tick { display: flex; align-items: center; gap: 10px; text-align: left }
+.cable-tick::after { content: ""; flex: none; width: 20px; height: 20px; margin-left: auto; border: 2px solid currentColor; border-radius: 4px }
 .cable-tick[aria-checked=true] { opacity: .6 }
-.cable-tick[aria-checked=true]::before { background: var(--set) }
+.cable-tick[aria-checked=true]::after { background: var(--set) }
 .picked .name { fill: var(--set); font-weight: 700 }
 .ctl.flip.picked .ring { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 3 4 }
 .ctl:focus-visible .ring { stroke: var(--set); stroke-width: 3; stroke-dasharray: none }
@@ -121,17 +122,32 @@ svg .group { font-family: "Space Grotesk", sans-serif; font-size: 15.5px; font-w
 #cables { grid-column: 1 / -1; order: 9; border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px 18px }
 #cables h2 { text-align: left }
 #cable-help { color: var(--quiet) }
-.jacks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px }
 h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px }
-#outs, #ins { display: flex; flex-wrap: wrap; gap: 8px }
 [hidden] { display: none !important }
-.jacks button { display: flex; align-items: center; gap: 8px; font-size: 14px; text-align: left; line-height: 1.1; padding: 4px 10px }
-.jacks button::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 4px solid currentColor }
-.jacks button.used::before { background: var(--set); border-color: var(--set) }
-.jacks button[aria-pressed=true] { background: var(--set); border-color: var(--set); color: var(--set-ink) }
-#cable-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px }
-#cable-list:not(:empty) { margin-top: 10px }
-#cable-list li { display: flex; align-items: center; gap: 10px; border-left: 6px solid var(--set); padding-left: 10px }
+.cable-area { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 16px 40px; margin-top: 12px }
+/* The jacks sit either side of a gap that the cables hang across. */
+#bay { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(56px, 22%, 170px); align-items: start }
+#bay > :first-child h3 { text-align: right }
+#bay button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 100%; margin-bottom: 4px; padding: 2px 8px 2px 4px; font-size: 14px; line-height: 1.1;
+  text-align: right; background: none; border-color: transparent }
+#ins button { flex-direction: row-reverse; padding: 2px 4px 2px 8px; text-align: left }
+#bay button:disabled { opacity: 1 }
+#bay button[aria-pressed=true] { background: var(--set); border-color: var(--set); color: var(--set-ink) }
+.socket { flex: none; display: flex }
+.socket:empty { width: 24px; height: 24px; border: 5px solid var(--quiet); border-radius: 50% }
+.target .socket:empty, [aria-pressed=true] .socket:empty { border-color: currentColor }
+.target .socket:empty { border-color: var(--set) }
+.plug { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #0e0f11; font-size: 14px; font-weight: 700; line-height: 1 }
+.socket .plug { position: relative; z-index: 2 }
+.socket .plug + .plug { margin-left: -4px; box-shadow: 0 0 0 2px var(--panel) }
+#panel #wires { position: absolute; inset: 0; height: 100%; margin: 0; overflow: visible; pointer-events: none }
+#wires path { fill: none; stroke-width: 5; stroke-linecap: round }
+#wires .edge { stroke: var(--panel); stroke-width: 10 }
+#wires .faded { opacity: .3 }
+#cable-list { list-style: none; align-self: start }
+#cable-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line) }
+.cable-name { flex: 1; font-weight: 600; line-height: 1.2 }
+.cable-tick { width: 100% }
 
 #bar { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--field); border-top: 1px solid var(--edge); z-index: 1 }
 #bar div { flex: 1; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; line-height: 1.1 }
@@ -140,18 +156,14 @@ h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px }
 #bar .editing { width: 56px; font-size: 26px; line-height: 1; padding: 0 }
 #next { min-width: 120px }
 
-/* Upright tablet: two rows, with the cables filling the space beside the oscillators. */
+/* Upright tablet: two rows, with the cables across the bottom. */
 @media (max-width: 1099px) {
-  #panel { grid-template-columns: 270fr 80fr 320fr 90fr 190fr }
+  #panel { grid-template-columns: 270fr 126fr 274fr 190fr }
   #oscillators { grid-column: 2 / 4 }
-  #cables { grid-column: 4 / 6; order: 0; border-top: 0; border-left: 1px solid var(--line); padding: 8px 12px }
   #mixer { grid-column: 1 / 3; order: 1; border-left: 0 }
   #modifiers { grid-column: 3 / 5; order: 1 }
-  #output { order: 1 }
-  #mixer, #modifiers, #output { border-top: 1px solid var(--line) }
-  .jacks { gap: 8px }
-  .jacks button { width: 100%; padding: 4px 5px; gap: 5px; font-size: 13px }
-  .jacks button::before { width: 13px; height: 13px; border-width: 3px }
+  #mixer, #modifiers { border-top: 1px solid var(--line) }
+  .cable-area { grid-template-columns: minmax(0, 1fr) }
 }
 /* Phone: one section at a time. */
 @media (max-width: 743px) {
@@ -168,7 +180,10 @@ h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px }
   #panel .sec:not(#cables) h2 { display: none }
   #panel .sec svg { margin: auto }
   #panel #cables { padding: 14px 16px 24px }
-  .jacks button { padding: 4px 10px; font-size: 16px }
+  #bay { gap: clamp(56px, 24%, 170px) }
+  #bay button { padding: 2px 8px 2px 0; gap: 8px; font-size: 15px }
+  #ins button { padding: 2px 0 2px 8px }
+  #bay .plug, #bay .socket:empty { width: 26px; height: 26px }
   #bar { padding: 8px 12px }
   #bar div { display: block }
   #bar-name, #bar-value { display: block }

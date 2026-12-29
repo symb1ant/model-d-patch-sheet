@@ -45,10 +45,13 @@
   <section id="cables" class="sec" aria-labelledby="cables-h">
     <h2 id="cables-h">Patch cables</h2>
     <p id="cable-help" aria-live="polite"></p>
-    <ul id="cable-list"></ul>
-    <div class="jacks">
-      <div><h3>From</h3><div id="outs"></div></div>
-      <div><h3>To</h3><div id="ins"></div></div>
+    <div class="cable-area">
+      <div id="bay">
+        <div><h3>From</h3><div id="outs"></div></div>
+        <div><h3>To</h3><div id="ins"></div></div>
+        <svg id="wires" aria-hidden="true"></svg>
+      </div>
+      <ul id="cable-list"></ul>
     </div>
   </section>
 </main>

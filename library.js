@@ -7,6 +7,12 @@ const Library = (() => {
   const newId = () => globalThis.crypto?.randomUUID?.() ??
     Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 
+  // The first colour no cable is using yet, or the least used once they all are.
+  function freeColour(cables) {
+    const uses = id => cables.filter(c => c[2] === id).length;
+    return CABLE_COLOURS.map(c => c[0]).reduce((best, id) => uses(id) < uses(best) ? id : best);
+  }
+
   // Complete, valid panel settings from whatever was stored or imported.
   function settings(raw) {
     const values = {};
@@ -17,7 +23,9 @@ const Library = (() => {
     const known = (list, id) => list.some(j => j[0] === id);
     const cables = (Array.isArray(raw?.cables) ? raw.cables : [])
       .filter(c => Array.isArray(c) && known(OUTPUTS, c[0]) && known(INPUTS, c[1]))
-      .map(c => [c[0], c[1]]);
+      .map(c => [c[0], c[1], known(CABLE_COLOURS, c[2]) ? c[2] : null]);
+    // Patches saved before cables had colours get one per cable.
+    for (const c of cables) c[2] ??= freeColour(cables);
     return { values, cables };
   }
   function patch(raw) {
@@ -77,5 +85,5 @@ const Library = (() => {
     return { added, skipped };
   }
 
-  return { newId, settings, sameSettings, all, get, put, restore, remove, toFile, addFrom };
+  return { newId, freeColour, settings, sameSettings, all, get, put, restore, remove, toFile, addFrom };
 })();

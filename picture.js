@@ -68,11 +68,11 @@ const Picture = (() => {
 
     ctx.font = `400 18px ${FONT}`;
     const notes = patch.notes ? wrap(ctx, patch.notes, panelWidth) : [];
-    const cableLines = cables.length ? wrap(ctx, 'Patch cables: ' + cables.join(', '), panelWidth) : [];
+    const perRow = 3, cableRows = Math.ceil(cables.length / perRow), rowHeight = 36;
     const head = 100, factsHeight = facts ? 40 : 0;
     const panelTop = head + 24 + factsHeight + notes.length * 27 + (notes.length ? 14 : 0);
     const boxHeight = 40 + Panel.HEIGHT;
-    const height = panelTop + boxHeight + (cableLines.length ? 24 + cableLines.length * 27 : 0) + MARGIN;
+    const height = panelTop + boxHeight + (cableRows ? 56 + cableRows * rowHeight : 0) + MARGIN;
     canvas.width = width * SCALE;
     canvas.height = height * SCALE;
     ctx.scale(SCALE, SCALE);
@@ -110,8 +110,25 @@ const Picture = (() => {
     ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.strokeRect(MARGIN, panelTop, panelWidth, boxHeight);
 
-    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `400 18px ${FONT}`;
-    cableLines.forEach((t, i) => ctx.fillText(t, MARGIN, panelTop + boxHeight + 34 + i * 27));
+    // Each cable is a coloured line with its number at both ends, between the names of its jacks.
+    if (cables.length) {
+      const top = panelTop + boxHeight, column = panelWidth / perRow, nameWidth = 170, lineWidth = 90;
+      ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = `700 21px ${TITLE_FONT}`;
+      ctx.fillText('Patch cables', MARGIN, top + 40);
+      cables.forEach((c, i) => {
+        const x = MARGIN + (i % perRow) * column + nameWidth, y = top + 74 + Math.floor(i / perRow) * rowHeight;
+        ctx.strokeStyle = c.colour; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + lineWidth, y); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.font = `700 14px ${FONT}`;
+        for (const end of [x, x + lineWidth]) {
+          ctx.fillStyle = c.colour; ctx.beginPath(); ctx.arc(end, y, 12, 0, 7); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.fillText(i + 1, end, y + 5);
+        }
+        ctx.fillStyle = INK; ctx.font = `600 18px ${FONT}`;
+        ctx.textAlign = 'right'; ctx.fillText(c.from, x - 20, y + 6, nameWidth - 20);
+        ctx.textAlign = 'left'; ctx.fillText(c.to, x + lineWidth + 20, y + 6, 180);
+      });
+    }
     return new Promise((done, fail) => canvas.toBlob(b => b ? done(b) : fail(new Error('The picture could not be made.')), 'image/png'));
   }
   return { make };

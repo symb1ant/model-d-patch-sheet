@@ -7,7 +7,7 @@ It runs in the browser on a tablet, phone or computer. There is no account and n
 ## What it does
 
 - **Panel:** every knob, switch and selector. A tablet shows the whole panel, and a phone shows one section at a time.
-- **Patch cables:** an optional list of which jack goes where.
+- **Patch cables:** optional. Each cable is drawn between its two jacks in its own colour, with a matching number at both ends.
 - **Patches:** save with a title, number, date, author and notes, then search, open, duplicate or delete.
 - **Recreate:** a read-only view that shows every setting and lets you tick each one off as you set the synth.
 - **Sharing:** export one patch or back up all of them as a file, and import that file on another device. Importing never overwrites a patch you already have.

@@ -96,10 +96,15 @@ const OUTPUTS = [['lfoTri', 'LFO triangle'], ['lfoSq', 'LFO square'], ['mix', 'M
 const INPUTS = [['modSource', 'Mod source'], ['osc1v', 'Osc 1V/oct'], ['lfoCv', 'LFO CV'], ['ext', 'Ext audio'],
   ['cutCv', 'Cutoff CV'], ['fcGate', 'Filter gate'], ['lcGate', 'Loudness gate'], ['loudCv', 'Loudness CV'], ['otherIn', 'Other gear']];
 
+// Cable colours: id, name, shade on the dark panel, shade on the white picture.
+const CABLE_COLOURS = [['yellow', 'yellow', '#ffd23f', '#a87900'], ['blue', 'blue', '#4da3ff', '#1668c7'], ['pink', 'pink', '#ff7ac6', '#c42a86'],
+  ['green', 'green', '#3ddc84', '#16834a'], ['purple', 'purple', '#b48cff', '#7440d0'], ['red', 'red', '#ff5a5a', '#c8202a'],
+  ['cyan', 'light blue', '#4be0e6', '#0b7f88'], ['grey', 'grey', '#b9bec7', '#646b76']];
+
 const EXAMPLE = {
   values: { glide: 1.5, modMix: 7, modSourceB: 1, modDepth: 2, lfoRate: 5.5, osc1Range: 2, osc1Wave: 2, osc2Range: 2, osc2Freq: 0.1,
     osc2Wave: 2, osc3Range: 1, osc3Freq: -0.1, osc3Wave: 3, osc3Control: 1, osc1Vol: 8, osc1On: 1, osc2Vol: 7, osc2On: 1,
     osc3Vol: 5.5, osc3On: 1, filterMod: 1, keyboard1: 1, filterDecay: 1, cutoff: -2.5, emphasis: 4, contour: 6,
     fDecay: 38, fSustain: 2.5, lDecay: 55, lSustain: 7, loudDecay: 1, mainVol: 6, mainOut: 1 },
-  cables: []
+  cables: [['lfoTri', 'cutCv', 'yellow']]
 };
